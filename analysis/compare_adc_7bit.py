@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 
+from analysis.cohort_identity import check_record_ids, record_digest, same_records
 from analysis.patient_bootstrap import compare
 from data.ptbxl import load_ptbxl
 
@@ -64,12 +65,10 @@ def _validate_summaries(
             raise ValueError(f"{name} summary has the wrong sampling rate")
         if [int(seed) for seed in summary["model_seeds"]] != seeds:
             raise ValueError(f"{name} has different model seeds")
-        ids = np.asarray(data["record_ids"], dtype=str)
-        if ids.size != EXPECTED_RECORDS:
-            raise ValueError(f"{name} summary has an unexpected record-ID count")
+        record_digest(data)
         if reference_ids is None:
-            reference_ids = ids
-        elif not np.array_equal(reference_ids, ids):
+            reference_ids = data
+        elif not same_records(reference_ids, data):
             raise ValueError("100 Hz and 500 Hz summaries have different record order")
         _condition_index(summary, rate)
     return seeds
@@ -82,16 +81,16 @@ def _validate_clean_predictions(
         record_ids = prediction["record_ids"].astype(str)
         patient_ids = prediction["patient_ids"]
         labels = prediction["labels"]
-    matches = np.array_equal(record_ids, np.asarray(summary["data"]["record_ids"], dtype=str))
+    check_record_ids(summary["data"], record_ids)
     patients = int(np.unique(patient_ids).size)
-    if not matches or len(record_ids) != EXPECTED_RECORDS:
+    if len(record_ids) != EXPECTED_RECORDS:
         raise ValueError(f"clean predictions do not align with {path}")
     if labels.shape[0] != EXPECTED_RECORDS or patients != EXPECTED_PATIENTS:
         raise ValueError(f"unexpected clean-prediction cohort in {path}")
     return {
         "records": int(len(record_ids)),
         "patients": patients,
-        "record_ids_match_summary": matches,
+        "record_ids_match_summary": True,
     }
 
 

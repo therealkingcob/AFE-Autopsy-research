@@ -18,6 +18,7 @@ import yaml
 from torch.utils.data import DataLoader, TensorDataset
 
 from afe.chain import AFEConfig, run_chain
+from analysis.cohort_identity import ordered_id_digest
 from data.ptbxl import CLASSES as PTBXL_CLASSES
 from data.ptbxl import load_ptbxl
 from models.resnet1d import build_resnet1d
@@ -513,7 +514,7 @@ def run(
             "duration_seconds": duration,
             "test_fold": 10,
             "records": len(test_indices),
-            "record_ids": data.record_ids[test_indices].tolist(),
+            "record_ids_sha256": ordered_id_digest(data.record_ids[test_indices]),
         },
         "model_seeds": seeds,
         "clean_reference": {str(seed): metrics for seed, metrics in clean_reference.items()},

@@ -19,6 +19,7 @@ import yaml
 from scipy import signal as scipy_signal
 
 from afe.chain import AFEConfig, run_chain_stages
+from analysis.cohort_identity import ordered_id_digest
 from analysis.patient_bootstrap import (
     _weighted_macro_auc,
     _WeightedBinaryAUC,
@@ -509,7 +510,7 @@ def run(
             "test_fold": 10,
             "records": int(len(test_indices)),
             "patient_clusters": int(np.unique(patient_ids).size),
-            "record_ids": record_ids.tolist(),
+            "record_ids_sha256": ordered_id_digest(record_ids),
             "data_identity_sha256": data_identity,
         },
         "fixed_input_condition": {

@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from afe.chain import AFEConfig
+from analysis.cohort_identity import check_record_ids
 from analysis.patient_bootstrap import compare
 from data.ptbxl import load_ptbxl
 from run import ROOT, _evaluate, _load_models, expand, load_config
@@ -77,11 +78,9 @@ def main() -> None:
 
     summary_path = args.recovery_root / "summary.json"
     recovery_summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    archived_record_ids = recovery_summary.get("test_data", {}).get(
-        "record_ids", recovery_summary.get("data", {}).get("record_ids")
+    check_record_ids(
+        recovery_summary.get("test_data", recovery_summary.get("data", {})), expected_record_ids
     )
-    if archived_record_ids is not None and archived_record_ids != expected_record_ids:
-        raise ValueError("current fold-10 record order differs from the completed recovery run")
     if [int(seed) for seed in recovery_summary["model_seeds"]] != seeds:
         raise ValueError("recovery summary and config use different model seeds")
 

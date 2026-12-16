@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 
+from analysis.cohort_identity import check_record_ids, same_records
 from analysis.patient_bootstrap import (
     _weighted_macro_auc,
     _WeightedBinaryAUC,
@@ -128,7 +129,7 @@ def compare(
     mains_amp_v = mains_amplitudes.pop()
 
     adc_summary = json.loads((adc_root / "summary.json").read_text(encoding="utf-8"))
-    if adc_summary["data"]["record_ids"] != summary["data"]["record_ids"]:
+    if not same_records(adc_summary["data"], summary["data"]):
         raise ValueError("ADC and CMRR summaries use different fold-10 record orders")
 
     seed_results: dict[str, Any] = {}
@@ -137,8 +138,7 @@ def compare(
         clean = _load_prediction(
             prediction_dir / f"seed_{model_seed}_condition_000_clean.npz"
         )
-        if clean["record_ids"].astype(int).tolist() != summary["data"]["record_ids"]:
-            raise ValueError(f"seed {model_seed} clean predictions disagree with the summary")
+        check_record_ids(summary["data"], clean["record_ids"])
         adc_6bit = _load_prediction(
             adc_root / "predictions" / f"seed_{model_seed}_condition_001.npz"
         )

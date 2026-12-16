@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from analysis.cohort_identity import check_record_ids, record_digest
 from analysis.patient_bootstrap import _WeightedBinaryAUC, macro_auc
 
 CLASS_NAMES = ("NORM", "MI", "STTC", "CD", "HYP")
@@ -43,8 +44,7 @@ def _load_sweep(sweep_root: Path) -> tuple[dict[str, Any], dict[tuple[float, flo
     data = summary["data"]
     if int(data["test_fold"]) != 10 or int(data["records"]) != 2_158:
         raise ValueError("expected the 2,158 labeled records from PTB-XL fold 10")
-    if len(data["record_ids"]) != 2_158:
-        raise ValueError("sweep summary has an unexpected record-ID count")
+    record_digest(data)
 
     conditions: dict[tuple[float, float, int], int] = {}
     for index, condition in enumerate(summary["conditions"], start=1):
@@ -275,7 +275,6 @@ def analyze(
         raise ValueError("replicates must be positive")
 
     sweep, conditions = _load_sweep(sweep_root)
-    record_ids = np.asarray(sweep["data"]["record_ids"], dtype=np.int64)
     model_seeds = sorted(int(seed) for seed in sweep["model_seeds"])
     if model_seeds != [0, 1, 2]:
         raise ValueError(f"expected the three fixed model seeds 0, 1, 2; got {model_seeds}")
@@ -291,8 +290,8 @@ def analyze(
         expected_record_ids = archive["record_ids"]
         expected_patient_ids = archive["patient_ids"]
         labels = archive["labels"]
-    if not np.array_equal(expected_record_ids, record_ids):
-        raise ValueError("saved predictions do not match the sweep summary's record order")
+    check_record_ids(sweep["data"], expected_record_ids)
+    record_ids = expected_record_ids
     if labels.shape != (len(record_ids), len(CLASS_NAMES)):
         raise ValueError("saved prediction labels have an unexpected shape")
 

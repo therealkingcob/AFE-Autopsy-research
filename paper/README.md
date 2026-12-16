@@ -19,6 +19,9 @@ does not mean those PRs have been merged.
   audit. Check the hosted CI result for the final integration revision.
 - Freeze the merged code and aggregates, then verify the manuscript and figures
   against that revision. See [reproduction notes](reproducibility.md).
+- Check the release tree with `python -m analysis.audit_release_tree` and build
+  the versioned source snapshot after committing the final revision. Older Git
+  history contains prediction files. A snapshot excludes that history.
 - Confirm author names and order, affiliations, funding, conflicts of interest,
   contributions, and the institution's ethics determination. Select a venue and
   apply its format and reporting requirements. Create a versioned archive and

@@ -13,8 +13,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from patient_bootstrap import compare
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from analysis.cohort_identity import ordered_id_digest, same_records
+from analysis.patient_bootstrap import compare
 
 
 def _condition(summary: dict[str, Any], bits: int) -> dict[str, Any]:
@@ -52,14 +53,18 @@ def main() -> None:
     adc_data = adc.get("data", adc.get("test_data"))
     if not isinstance(recovery_data, dict) or not isinstance(adc_data, dict):
         raise ValueError("recovery and ADC summaries must contain fold-10 data metadata")
-    if recovery_data["record_ids"] != adc_data["record_ids"]:
+    if not same_records(recovery_data, adc_data):
         raise ValueError("recovery and ADC results do not share ordered fold-10 record IDs")
     recovery_seeds = [int(seed) for seed in recovery["model_seeds"]]
     adc_seeds = [int(seed) for seed in adc["model_seeds"]]
     if recovery_seeds != adc_seeds:
         raise ValueError("recovery and ADC results do not share ordered model seeds")
-    recovery_patient_ids = recovery_data.get("patient_ids")
-    adc_patient_ids = adc_data.get("patient_ids")
+    recovery_patient_ids = recovery_data.get("patient_ids_sha256")
+    if recovery_data.get("patient_ids") is not None:
+        recovery_patient_ids = ordered_id_digest(recovery_data["patient_ids"])
+    adc_patient_ids = adc_data.get("patient_ids_sha256")
+    if adc_data.get("patient_ids") is not None:
+        adc_patient_ids = ordered_id_digest(adc_data["patient_ids"])
     if (
         recovery_patient_ids is not None
         and adc_patient_ids is not None
@@ -107,9 +112,7 @@ def main() -> None:
                 seed=20261208 + seed,
                 compare_first_to_second=True,
             ),
-            "8bit_vs_clean_16bit": compare(
-                clean, eight, args.replicates, 20261308 + seed
-            ),
+            "8bit_vs_clean_16bit": compare(clean, eight, args.replicates, 20261308 + seed),
         }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n", encoding="utf-8")

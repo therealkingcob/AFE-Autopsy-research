@@ -14,6 +14,7 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 from afe.chain import AFEConfig
+from analysis.cohort_identity import check_record_ids
 from data.ptbxl import CLASSES, load_ptbxl
 from figures.gen_fig_highpass_patient_ci import plot_results
 from run import ROOT, _evaluate, _load_models, expand, load_config
@@ -307,11 +308,7 @@ def main() -> None:
 
     archived_path = args.recovery_root / "summary.json"
     archived = json.loads(archived_path.read_text(encoding="utf-8"))
-    archived_ids = archived.get("test_data", {}).get(
-        "record_ids", archived.get("data", {}).get("record_ids")
-    )
-    if archived_ids is not None and archived_ids != expected_record_ids:
-        raise ValueError("current fold-10 record order differs from the completed sweep")
+    check_record_ids(archived.get("test_data", archived.get("data", {})), expected_record_ids)
     if [int(value) for value in archived["model_seeds"]] != seeds:
         raise ValueError("sweep summary and config use different model seeds")
 
