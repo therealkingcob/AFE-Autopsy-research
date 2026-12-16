@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from patient_bootstrap import compare
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from analysis.cohort_identity import check_record_ids, same_records
+from analysis.patient_bootstrap import compare
 
 
 def _load_summary(root: Path) -> dict[str, Any]:
@@ -44,7 +48,7 @@ def _validate_summaries(
             raise ValueError(f"unexpected model seeds in {rate} summary")
         if int(data["test_fold"]) != 10 or int(data["records"]) != 2158:
             raise ValueError(f"{rate} summary does not describe official fold 10")
-        if data["record_ids"] != reference_data["record_ids"]:
+        if not same_records(data, reference_data):
             raise ValueError(f"{rate} does not have the same ordered fold-10 record IDs")
     if int(summaries["100hz"]["data"]["sampling_rate"]) != 100:
         raise ValueError("100hz input must contain 100 Hz predictions")
@@ -121,20 +125,14 @@ def run(
             with np.load(clean_path, allow_pickle=False) as clean_data:
                 patient_ids = clean_data["patient_ids"]
                 record_ids = clean_data["record_ids"]
+            check_record_ids(summary["data"], record_ids)
             clean_paths[(rate, model_seed)] = clean_path
             six_paths[(rate, model_seed)] = six_path
             eight_paths[(rate, model_seed)] = eight_path
             clean_paths_by_seed[str(model_seed)] = {
                 "patient_clusters": int(np.unique(patient_ids).size),
-                "record_ids_match_summary": np.array_equal(
-                    record_ids.astype(str),
-                    np.asarray(summary["data"]["record_ids"], dtype=str),
-                ),
+                "record_ids_match_summary": True,
             }
-            if not clean_paths_by_seed[str(model_seed)]["record_ids_match_summary"]:
-                raise ValueError(
-                    f"{rate} seed {model_seed} clean predictions disagree with summary"
-                )
             six_interval = _compare(
                 clean_path,
                 six_path,

@@ -26,6 +26,7 @@ except ImportError as exc:
     ) from exc
 
 from afe.chain import AFEConfig
+from analysis.cohort_identity import ordered_id_digest
 from data.ptbxl import CLASSES as PTBXL_CLASSES
 from data.ptbxl import PTBXLData, load_ptbxl
 from models.denoiser import build_denoiser
@@ -670,7 +671,7 @@ def run(
             "train_records": len(train_indices),
             "validation_records": len(validation_indices),
             "test_records": len(test_indices),
-            "record_ids_test_order": data.record_ids[test_indices].tolist(),
+            "record_ids_test_order_sha256": ordered_id_digest(data.record_ids[test_indices]),
         },
         "seeds": seeds,
         "runs": runs,

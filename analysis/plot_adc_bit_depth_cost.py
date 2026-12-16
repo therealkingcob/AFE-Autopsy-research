@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 from statistics import mean, pstdev
 from typing import Any
@@ -15,14 +16,18 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
-from adc_cost_model import (
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from matplotlib.colors import Normalize
+from matplotlib.lines import Line2D
+
+from analysis.adc_cost_model import (
     REFERENCE_BITS,
     REFERENCE_SAMPLE_RATE_HZ,
     adc_cost_proxies,
     pareto_frontier,
 )
-from matplotlib.colors import Normalize
-from matplotlib.lines import Line2D
+from analysis.cohort_identity import record_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SUMMARY = ROOT / "results" / "adc_bit_depth_sweep" / "summary.json"
@@ -87,9 +92,7 @@ def load_and_validate_summaries(paths: list[Path]) -> tuple[list[dict], dict]:
         data = summary["data"]
         if data["test_fold"] != 10:
             raise ValueError(f"{path} is not an official fold-10 evaluation")
-        record_ids = data["record_ids"]
-        if len(record_ids) != data["records"] or len(set(record_ids)) != len(record_ids):
-            raise ValueError(f"{path} has an invalid fold-10 record ID list")
+        record_ids = record_digest(data)
 
         seeds = [int(seed) for seed in summary["model_seeds"]]
         if not seeds or set(summary["clean_reference"]) != {str(seed) for seed in seeds}:

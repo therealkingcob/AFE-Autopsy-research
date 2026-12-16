@@ -20,6 +20,7 @@ from sklearn.multiclass import OneVsRestClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from analysis.cohort_identity import ordered_id_digest
 from data.ptbxl import CLASSES as PTBXL_CLASSES
 from data.ptbxl import PTBXLData, load_ptbxl
 from models.dsp_baseline import feature_names, handcrafted_features
@@ -379,7 +380,7 @@ def run(
             "validation_records": len(validation_indices),
             "test_records": len(test_indices),
             "test_fold": 10,
-            "record_ids": data.record_ids[test_indices].tolist(),
+            "record_ids_sha256": ordered_id_digest(data.record_ids[test_indices]),
         },
         "feature_count": len(names),
         "feature_names": names,

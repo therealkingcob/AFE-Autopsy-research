@@ -17,6 +17,7 @@ import torch
 import yaml
 
 from afe.chain import AFEConfig, run_chain
+from analysis.cohort_identity import ordered_id_digest
 from data.ptbxl import CLASSES as PTBXL_CLASSES
 from data.ptbxl import PTBXLData, load_ptbxl
 from run import ROOT, _delta_vs_clean, _evaluate, _load_models, expand, load_config
@@ -491,8 +492,8 @@ def run(
             "duration_seconds": duration,
             "fold": 10,
             "records": len(test_indices),
-            "record_ids": data.record_ids[test_indices].tolist(),
-            "patient_ids": data.patient_ids[test_indices].tolist(),
+            "record_ids_sha256": ordered_id_digest(data.record_ids[test_indices]),
+            "patient_ids_sha256": ordered_id_digest(data.patient_ids[test_indices]),
         },
         "afe_noise_seed_policy": run_config["afe_noise_seed_policy"],
         "model_seeds": seeds,

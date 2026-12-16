@@ -12,6 +12,7 @@ import yaml
 from scipy import signal as scipy_signal
 
 from afe.filters import apply_sos, design_butter_sos
+from analysis.cohort_identity import ordered_id_digest
 from data.ptbxl import load_ptbxl
 from run import _device_for, _evaluate, _load_models
 from train_baseline import _atomic_json_write
@@ -294,7 +295,7 @@ def run(
             "duration_seconds": duration,
             "records": len(indices),
             "patient_clusters": int(np.unique(high.patient_ids[indices]).size),
-            "record_ids": high.record_ids[indices].astype(int).tolist(),
+            "record_ids_sha256": ordered_id_digest(high.record_ids[indices]),
         },
         "model_seeds": seeds,
         "interference": {

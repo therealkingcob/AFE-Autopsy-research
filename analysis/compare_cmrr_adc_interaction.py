@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 
+from analysis.cohort_identity import check_record_ids
 from analysis.compare_cmrr_mismatch_bootstrap import (
     _auc_draws,
     _interval,
@@ -100,13 +101,7 @@ def analyze(
                 prediction = _load_prediction(
                     prediction_dir / f"seed_{model_seed}_condition_{index:03d}.npz"
                 )
-                if (
-                    prediction["record_ids"].astype(int).tolist()
-                    != summary["data"]["record_ids"]
-                ):
-                    raise ValueError(
-                        f"seed {model_seed}, {name}, {bits}-bit IDs disagree with summary"
-                    )
+                check_record_ids(summary["data"], prediction["record_ids"])
                 conditions[f"{name}_adc_{bits}"] = prediction
 
         reference_prediction = next(iter(conditions.values()))
